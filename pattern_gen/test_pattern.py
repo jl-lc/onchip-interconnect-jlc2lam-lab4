@@ -21,7 +21,7 @@ def test_random():
     counts_x = [0 for i in range(16)]
     counts_y = [0 for i in range(16)]
 
-    #could also do 
+    #could also do
     counts_pair = [0 for i in range(16*16)]
 
     for i in range(16*16*60):
@@ -54,7 +54,7 @@ def check_local_random(values, mu, sigma, n_nodes, number_samples):
         received_freq[i] += 1
 
     expected_freq = [0 for i in range(n_nodes)]
-    # For each value within 3 standard deviations of the mean, compute expected frequency 
+    # For each value within 3 standard deviations of the mean, compute expected frequency
     # and add to the appropriate bucket (99.7% of values fall within 3sd)
     for i in range(mu-6*sigma, mu+6*sigma+1):
         lower = i - 0.5
@@ -69,7 +69,7 @@ def check_local_random(values, mu, sigma, n_nodes, number_samples):
     expected_freq[mu] += adjust
 
     chi2_stat, p_value = chisquare(received_freq, expected_freq)
-    assert p_value > 0.05, "Data does not appear to be uniformly distributed (reject H0)."
+    assert p_value > 0.05, "Data does not appear to be normally distributed (reject H0)."
 
 def test_local_random():
     gen = PatternGenerator(16, 16, 4, 4)

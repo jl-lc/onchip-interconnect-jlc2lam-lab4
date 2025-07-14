@@ -50,6 +50,7 @@ module client #(
     wire token_avail;
     integer packet_num;
     reg waiting_for_ack;
+    localparam integer PACKET_NUM = N_PACKETS;
     
     token_bucket #(.SIGMA(SIGMA), .RATE(RATE)) regulator (
         .clk(clk),
@@ -59,6 +60,8 @@ module client #(
     );
 
     // 1. write combinational assign statement for consume logic.
+    // assign consume = token_avail & (~waiting_for_ack | i_ack);
+    assign consume = token_avail & (~waiting_for_ack | i_ack) & packet_num < PACKET_NUM;
     
     reg i_v_r;
     reg [X_W-1:0] i_x_r;
@@ -75,6 +78,12 @@ module client #(
             packet_num <= 0;
         end else begin
             // 2. write your sequntial code here
+            i_v_r           <= consume ? 1 : i_ack ? 0 : i_v_r;
+            i_x_r           <= consume ? packets[packet_num]`x : i_x_r;
+            i_y_r           <= consume ? packets[packet_num]`y : i_y_r;
+            i_d_r           <= consume ? packets[packet_num]`d : i_d_r;
+            waiting_for_ack <= consume ? 1 : i_ack ? 0 : waiting_for_ack;
+            packet_num      <= consume ? packet_num + 1 : packet_num;
 
             // do not delete this section
             if(consume) begin
@@ -95,6 +104,20 @@ module client #(
     assign i_x = i_x_r;
     assign i_y = i_y_r;
     assign i_data = i_d_r;
+
+integer __TEST_trace_in;
+initial begin
+  __TEST_trace_in = $fopen("state.hex", "w");
+  $fwrite(__TEST_trace_in, "cycle_num, packet_data, consume, token_avail, i_ack, i_d_r, i_v_r, waiting_for_ack, packet_num\n");
+end
+
+always @(negedge clk) begin
+    if(~rst) begin
+      // if(consume | i_ack) begin
+        $fwrite(__TEST_trace_in, "%0d, %x, %b, %b, %b, %x, %b, %b, %0d\n", cycle_num, packets[packet_num]`d, consume, token_avail, i_ack, i_d_r, i_v_r, waiting_for_ack, packet_num);
+      // end
+    end
+end
 
 endmodule
 

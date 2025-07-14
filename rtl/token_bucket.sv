@@ -11,15 +11,28 @@ module token_bucket #(
     output wire token_available
 );
 
-reg [$clog2(SIGMA)-1:0] number_tokens;
-reg [$clog2(RATE)-1:0] rate_counter;
+logic [$clog2(SIGMA)-1:0] number_tokens;
+logic [$clog2(RATE)-1:0] rate_counter;
 
-always @(posedge clk) begin
-  if(rst) begin
+logic [$clog2(RATE)-1:0] one;
+assign one = {{$clog2(RATE)-1{1'b0}}, 1'b1};
+
+logic inc_token;
+logic dec_token;
+assign inc_token = rate_counter + one == RATE[$clog2(RATE)-1:0] && (number_tokens != SIGMA[$clog2(SIGMA)-1:0] || number_tokens == SIGMA[$clog2(SIGMA)-1:0] && consume);
+
+always_ff @(posedge clk) begin
+  if (rst) begin
     number_tokens <= SIGMA[$clog2(SIGMA)-1:0];
     rate_counter <= 0;
   end else begin
     // Write your code here
+    rate_counter <= rate_counter + one;
+    unique case ({inc_token, consume})
+      2'b10: number_tokens <= number_tokens + 1;
+      2'b01: number_tokens <= number_tokens - 1;
+      default: number_tokens <= number_tokens;
+    endcase
   end
 end
 
@@ -32,5 +45,21 @@ always @(posedge clk) begin
     $fatal();
   end
 end
+
+// integer __TEST_trace_fd;
+// integer __TEST_trace_in;
+// initial begin
+//   __TEST_trace_fd = $fopen("my_output.hex", "w");
+//   __TEST_trace_in = $fopen("my_input.hex", "w");
+//   $fwrite(__TEST_trace_fd, "token_available\n");
+//   $fwrite(__TEST_trace_in, "consume, number_tokens, rate_counter, inc_token, dec_token\n");
+// end
+
+// always @(negedge clk) begin
+//     if(~rst) begin
+//         $fwrite(__TEST_trace_fd, "%b\n", token_available);
+//         $fwrite(__TEST_trace_in, "%b, %d, %d, %b, %b, %d\n", consume, number_tokens, rate_counter, inc_token, dec_token, RATE);
+//     end
+// end
 
 endmodule
